@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <!-- Viewport khóa zoom và vừa khít màn hình, hỗ trợ tai thỏ -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Thí Nghiệm Sắt và Đồng(II) Sunfat</title>
+    
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tải React và Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        :root {
+            --sat-top: env(safe-area-inset-top);
+            --sab-bottom: env(safe-area-inset-bottom);
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: #f8fafc;
+            /* Khóa bôi đen và các hiệu ứng web mặc định */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none; 
+            overscroll-behavior-y: none; /* Khóa hiệu ứng kéo dãn (pull-to-refresh) của trình duyệt */
+        }
+        .selectable {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-pop {
+            animation: slideUpFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Ẩn thanh cuộn */
+        ::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="text-slate-800 font-sans antialiased overflow-hidden">
+    
+    <div id="root" class="h-full w-full"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- BỘ ICON SVG ---
+        const Info = () => <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>;
+        const Check = () => <svg className="w-5 h-5 text-green-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>;
+        const RefreshCw = () => <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>;
+        const Droplet = () => <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>;
+        const Play = () => <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>;
+        const ArrowUp = () => <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>;
+        const NailIcon = () => <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M8 6h8M10 2h4"/></svg>;
+
+        function App() {
+          const [step, setStep] = useState(0);
+          const [liquidLevel, setLiquidLevel] = useState(0); 
+          const [nailPosition, setNailPosition] = useState(0); 
+          const [reactionProgress, setReactionProgress] = useState(0); 
+
+          useEffect(() => {
+            let animationFrame;
+            let startTime;
+            const duration = 6000; 
+
+            const animate = (time) => {
+              if (!startTime) startTime = time;
+              const elapsed = time - startTime;
+              const progress = Math.min(elapsed / duration, 1);
+              
+              setReactionProgress(progress);
+              
+              if (progress < 1) {
+                animationFrame = requestAnimationFrame(animate);
+              } else {
+                setStep(3);
+              }
+            };
+
+            if (step === 2) {
+              animationFrame = requestAnimationFrame(animate);
+            }
+
+            return () => cancelAnimationFrame(animationFrame);
+          }, [step]);
+
+          const interpolateColor = (color1, color2, factor) => {
+            const result = color1.map((c, i) => Math.round(c + factor * (color2[i] - c)));
+            return `rgba(${result[0]}, ${result[1]}, ${result[2]}, 0.85)`;
+          };
+
+          const blueBase = [37, 99, 235]; 
+          const greenBase = [167, 243, 208]; 
+          const currentLiquidColor = interpolateColor(blueBase, greenBase, reactionProgress);
+
+          const handlePourLiquid = () => { setLiquidLevel(50); setStep(1); };
+          const handleDropNail = () => { setNailPosition(1); setStep(2); };
+          const handleTakeOutNail = () => { setNailPosition(2); setStep(4); };
+          const handleReset = () => {
+            setStep(0); setLiquidLevel(0); setNailPosition(0); setReactionProgress(0);
+          };
+
+          return (
+            // Bao ngoài khít màn hình, không cho cuộn
+            <div className="h-[100dvh] w-full flex flex-col md:flex-row bg-slate-50 overflow-hidden" style={{ paddingTop: 'var(--sat-top)' }}>
+              
+              {/* KHU VỰC 1: SÂN KHẤU (Nửa trên thiết bị di động, Nửa trái trên máy tính) */}
+              <div className="flex-1 w-full flex flex-col relative z-0">
+                
+                {/* Header trong suốt */}
+                <div className="absolute top-0 left-0 w-full p-4 md:p-6 flex justify-between items-start z-50">
+                  <div>
+                    <h1 className="text-xl font-black text-slate-800 tracking-tight">Hóa Học 2D</h1>
+                    <p className="text-xs font-medium text-slate-500">Sắt & CuSO₄</p>
+                  </div>
+                  <button 
+                    onClick={handleReset}
+                    className="touch-manipulation w-10 h-10 flex items-center justify-center bg-white shadow-md text-slate-600 rounded-full active:scale-90 transition-transform"
+                    aria-label="Làm lại"
+                  >
+                    <RefreshCw />
+                  </button>
+                </div>
+                
+                {/* Trung tâm hiển thị cốc thí nghiệm */}
+                <div className="flex-1 flex items-center justify-center relative scale-[0.85] sm:scale-100 origin-center">
+                  <div className="relative w-48 h-64 flex justify-center mt-6">
+                    
+                    {/* Đinh sắt (Flat 2D) */}
+                    <div 
+                      className="absolute z-20 transition-all duration-1000 ease-in-out origin-center"
+                      style={{
+                        top: nailPosition === 0 ? '-110px' : nailPosition === 1 ? '110px' : '-70px',
+                        right: nailPosition === 0 ? '-50px' : nailPosition === 1 ? '50px' : '66px',
+                        opacity: step === 0 ? 0 : 1,
+                        transform: nailPosition === 0 ? 'rotate(45deg) scale(0.65)' : nailPosition === 1 ? 'rotate(50deg) scale(0.65)' : 'rotate(0deg) scale(0.65)'
+                      }}
+                    >
+                      <svg width="60" height="200" viewBox="0 0 60 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                          <linearGradient id="ironGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#94a3b8" /><stop offset="100%" stopColor="#475569" />
+                          </linearGradient>
+                          <linearGradient id="copperGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#d97706" /><stop offset="100%" stopColor="#9a3412" />
+                          </linearGradient>
+                        </defs>
+                        <rect x="14" y="10" width="32" height="6" rx="2" fill="url(#ironGrad)" />
+                        <rect x="23" y="16" width="14" height="154" fill="url(#ironGrad)" />
+                        <polygon points="23,170 37,170 30,195" fill="url(#ironGrad)" />
+                        {/* Lớp Đồng bám */}
+                        <g style={{ opacity: reactionProgress, transition: 'opacity 0.1s linear' }}>
+                          <rect x="22.5" y="19" width="15" height="152" fill="url(#copperGrad)" />
+                          <polygon points="22.5,170 37.5,170 30,196" fill="url(#copperGrad)" />
+                        </g>
+                      </svg>
+                      {nailPosition === 0 && <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[11px] font-bold text-slate-600 whitespace-nowrap bg-white px-2.5 py-1 rounded-full shadow-sm border border-slate-200">Đinh Fe</span>}
+                    </div>
+
+                    {/* Cốc thủy tinh 2D */}
+                    <div className="absolute inset-0 z-30 pointer-events-none border-x-[4px] border-b-[4px] border-slate-300 rounded-b-[24px] bg-sky-50/20 backdrop-blur-[1px]">
+                      <div className="absolute top-0 left-[-8px] w-4 h-[4px] rounded-full bg-slate-300"></div>
+                      <div className="absolute top-0 right-[-8px] w-4 h-[4px] rounded-full bg-slate-300"></div>
+                      {/* Vạch chia độ */}
+                      <div className="absolute left-0 top-0 bottom-6 w-8 z-40 flex flex-col justify-end pb-[20%] space-y-6 opacity-60">
+                        {[...Array(4)].map((_, i) => (
+                          <div key={i} className="flex items-center w-full relative">
+                            <div className="w-3 h-[2px] bg-slate-400"></div>
+                            <span className="absolute left-4 text-[10px] text-slate-500 font-mono font-bold drop-shadow-sm">{(4-i)*25}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Dung dịch */}
+                    <div 
+                      className="absolute bottom-[4px] left-[4px] right-[4px] rounded-b-[20px] z-10 transition-all duration-1000 ease-in-out overflow-hidden"
+                      style={{ height: `calc(${liquidLevel}% - 4px)` }}
+                    >
+                      <div className="absolute inset-0 transition-colors duration-200" style={{ backgroundColor: currentLiquidColor }} />
+                      <div className="absolute top-0 w-full h-[3px] bg-white/60"></div>
+                    </div>
+                    <div className="absolute -bottom-2 w-[100%] h-[4px] bg-slate-200 rounded-[50%] z-0"></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* KHU VỰC 2: BOTTOM SHEET (Khay trượt phía dưới màn hình di động) */}
+              <div 
+                className="w-full md:w-[420px] bg-white shadow-[0_-8px_30px_rgba(0,0,0,0.06)] md:shadow-[-8px_0_30px_rgba(0,0,0,0.06)] rounded-t-[2rem] md:rounded-none md:rounded-l-[2rem] flex flex-col z-50 overflow-hidden shrink-0"
+                style={{ paddingBottom: 'var(--sab-bottom)' }}
+              >
+                {/* Gờ kéo giả lập Bottom Sheet trên mobile */}
+                <div className="w-full flex justify-center pt-3 pb-1 md:hidden">
+                    <div className="w-12 h-1.5 bg-slate-200 rounded-full"></div>
+                </div>
+
+                <div className="p-5 md:p-8 flex flex-col gap-4 overflow-y-auto max-h-[50vh] md:max-h-full">
+                  
+                  {/* Card thông báo bước thao tác */}
+                  <div key={step} className="animate-pop bg-slate-50 rounded-2xl p-4 border border-slate-100 flex items-start gap-3">
+                    <div className="mt-0.5 shrink-0">
+                      {step === 4 ? <Check /> : <Info className="text-blue-600" />}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-800 text-[15px] mb-1 leading-tight">
+                        {step === 0 && "B1: Chuẩn bị dung dịch"}
+                        {step === 1 && "B2: Thả đinh sắt"}
+                        {step === 2 && "B3: Đang chờ phản ứng..."}
+                        {step === 3 && "B4: Phản ứng hoàn tất"}
+                        {step === 4 && "Kết thúc thí nghiệm!"}
+                      </h3>
+                      <p className="text-[13px] text-slate-500 leading-relaxed">
+                        {step === 0 && "Nhấn nút màu xanh để rót Đồng(II) Sunfat (CuSO₄) vào cốc."}
+                        {step === 1 && "Dung dịch đã sẵn sàng. Hãy thả đinh sắt (Fe) vào cốc."}
+                        {step === 2 && "Quan sát sự chuyển màu của dung dịch và cây đinh."}
+                        {step === 3 && "Nhấn kéo đinh sắt lên để quan sát lớp kim loại bám trên nó."}
+                        {step === 4 && "Đã xảy ra phản ứng thế giữa Sắt và muối của Đồng."}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Vùng hiển thị Phương trình kết quả (Chỉ hiện khi hoàn thành) */}
+                  {step >= 4 && (
+                    <div className="animate-pop bg-green-50 rounded-2xl p-4 border border-green-100 selectable mb-2">
+                      <p className="text-[13px] text-green-800 mb-2 leading-relaxed">
+                        <strong className="font-bold">Hiện tượng:</strong> Đồng (đỏ gạch) sinh ra bám vào đinh sắt. Dung dịch chuyển sang màu xanh lục nhạt (FeSO₄).
+                      </p>
+                      <p className="text-sm font-mono font-bold text-slate-800 bg-white p-2.5 rounded-lg text-center shadow-sm">
+                        Fe + CuSO₄ → FeSO₄ + Cu↓
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Nút bấm hành động duy nhất (Primary Action Button) */}
+                  <div className="mt-auto pt-2">
+                    {step === 0 && (
+                      <button onClick={handlePourLiquid} className="animate-pop touch-manipulation w-full py-4 bg-blue-600 active:bg-blue-700 active:scale-[0.98] transition-all text-white rounded-2xl shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 font-bold text-[15px]">
+                        <Droplet className="w-5 h-5" /> Rót dung dịch CuSO₄
+                      </button>
+                    )}
+
+                    {step === 1 && (
+                      <button onClick={handleDropNail} className="animate-pop touch-manipulation w-full py-4 bg-slate-800 active:bg-slate-900 active:scale-[0.98] transition-all text-white rounded-2xl shadow-lg shadow-slate-800/20 flex items-center justify-center gap-2 font-bold text-[15px]">
+                        <NailIcon className="w-5 h-5" /> Thả đinh Sắt (Fe)
+                      </button>
+                    )}
+
+                    {step === 2 && (
+                      <div className="animate-pop w-full py-4 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center gap-2 font-bold text-[15px] border-2 border-dashed border-slate-200">
+                        <div className="w-5 h-5 border-2 border-slate-300 border-t-slate-500 rounded-full animate-spin"></div> Phản ứng đang diễn ra...
+                      </div>
+                    )}
+
+                    {step === 3 && (
+                      <button onClick={handleTakeOutNail} className="animate-pop touch-manipulation w-full py-4 bg-green-600 active:bg-green-700 active:scale-[0.98] transition-all text-white rounded-2xl shadow-lg shadow-green-600/20 flex items-center justify-center gap-2 font-bold text-[15px]">
+                        <ArrowUp className="w-5 h-5" /> Kéo đinh ra quan sát
+                      </button>
+                    )}
+                    
+                    {step === 4 && (
+                      <button onClick={handleReset} className="animate-pop touch-manipulation w-full py-4 bg-slate-100 active:bg-slate-200 text-slate-700 active:scale-[0.98] transition-all rounded-2xl flex items-center justify-center gap-2 font-bold text-[15px]">
+                        <RefreshCw className="w-5 h-5" /> Trải nghiệm lại
+                      </button>
+                    )}
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
